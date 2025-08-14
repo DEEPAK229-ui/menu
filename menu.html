@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maatri Chhaya - QR Menu System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary': '#FF6B35',
+                        'primary-dark': '#E55A2B',
+                        'secondary': '#FFA726',
+                        'accent': '#FFE0B2',
+                        'warm': '#FFF3E0',
+                        'chai': '#8B4513'
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.8s ease-in-out',
+                        'bounce-in': 'bounceIn 0.6s ease-out',
+                        'pulse-slow': 'pulse 2s infinite',
+                        'float': 'float 3s ease-in-out infinite'
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0', transform: 'translateY(20px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' }
+                        },
+                        bounceIn: {
+                            '0%': { transform: 'scale(0.3)', opacity: '0' },
+                            '50%': { transform: 'scale(1.05)' },
+                            '70%': { transform: 'scale(0.9)' },
+                            '100%': { transform: 'scale(1)', opacity: '1' }
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-10px)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .gradient-text {
+            background: linear-gradient(135deg, #FF6B35, #FFA726);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .glass-effect {
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.95);
+        }
+        .qr-container {
+            background: linear-gradient(135deg, #FF6B35 0%, #FFA726 100%);
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(255, 107, 53, 0.3);
+        }
+        .floating-btn {
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(255, 107, 53, 0.3);
+        }
+        .floating-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(255, 107, 53, 0.4);
+        }
+        .menu-item {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .menu-item:hover {
+            transform: translateY(-2px);
+        }
+        .category-header {
+            background: linear-gradient(135deg, #FF6B35 0%, #FFA726 100%);
+        }
+        @media print {
+            body * { visibility: hidden; }
+            .print-section, .print-section * { visibility: visible; }
+            .print-section { position: absolute; top: 0; left: 0; width: 100%; }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-warm via-accent to-orange-100 min-h-screen">
+    <!-- Navigation Tabs -->
+    <div class="fixed top-4 left-4 z-50">
+        <div class="flex space-x-2">
+            <button id="qrTab" class="tab-btn active bg-primary text-white px-4 py-2 rounded-lg font-medium transition-all">
+                📱 QR Generator
+            </button>
+            <button id="menuTab" class="tab-btn bg-white text-primary px-4 py-2 rounded-lg font-medium transition-all hover:bg-primary hover:text-white">
+                🍽️ Live Menu
+            </button>
+        </div>
+    </div>
+
+    <!-- QR Generator Section -->
+    <div id="qrSection" class="container mx-auto px-4 py-8">
+        <!-- Header -->
+        <div class="text-center mb-12 animate-fade-in">
+            <h1 class="text-4xl md:text-6xl font-bold gradient-text mb-4 animate-bounce-in">Maatri Chhaya</h1>
+            <p class="text-lg md:text-xl text-gray-700 font-light">QR Menu System - Ready to Deploy</p>
+            <div class="w-32 h-1 bg-gradient-to-r from-primary to-secondary mx-auto mt-6 rounded-full animate-pulse-slow"></div>
+            <div class="flex justify-center space-x-2 mt-4">
+                <span class="animate-float text-2xl">🍛</span>
+                <span class="animate-float text-2xl" style="animation-delay: 0.5s">🍵</span>
+                <span class="animate-float text-2xl" style="animation-delay: 1s">🥘</span>
+            </div>
+        </div>
+
+        <!-- URL Input Section -->
+        <div class="max-w-2xl mx-auto mb-8">
+            <div class="glass-effect rounded-2xl p-6 border border-white/20">
+                <h3 class="text-xl font-bold gradient-text mb-4 text-center">🌐 Enter Your Menu URL</h3>
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <input 
+                        type="url" 
+                        id="menuUrl" 
+                        placeholder="https://your-menu-website.com" 
+                        class="flex-1 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                        value="https://maatri-chhaya-menu.netlify.app"
+                    >
+                    <button id="generateBtn" class="floating-btn bg-primary text-white px-6 py-3 rounded-lg hover:bg-primary-dark font-medium">
+                        Generate QR
+                    </button>
+                </div>
+                <p class="text-sm text-gray-600 mt-2">💡 Deploy your menu first, then paste the URL here to generate QR codes</p>
+            </div>
+        </div>
+
+        <!-- QR Code Display -->
+        <div class="max-w-2xl mx-auto">
+            <div class="glass-effect rounded-3xl shadow-2xl p-8 mb-8 animate-fade-in border border-white/20">
+                <div class="text-center mb-8">
+                    <h2 class="text-3xl font-bold gradient-text mb-4">📱 Your QR Code</h2>
+                    <p class="text-gray-600 text-lg">Customers scan this to access your menu instantly</p>
+                </div>
+
+                <!-- QR Code Display -->
+                <div class="flex justify-center mb-8">
+                    <div class="qr-container animate-bounce-in">
+                        <div class="bg-white p-4 rounded-xl">
+                            <canvas id="qrcode" class="mx-auto"></canvas>
+                        </div>
+                        <div class="text-center mt-4">
+                            <p class="text-white font-semibold">Maatri Chhaya Menu</p>
+                            <p class="text-orange-100 text-sm">Scan to Order</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex flex-col sm:flex-row gap-4 justify-center mb-8">
+                    <button id="downloadQR" class="floating-btn bg-primary text-white px-6 py-3 rounded-xl hover:bg-primary-dark transition-all font-bold transform hover:scale-105">
+                        📥 Download QR
+                    </button>
+                    <button id="printQR" class="floating-btn bg-secondary text-white px-6 py-3 rounded-xl hover:bg-orange-600 transition-all font-bold transform hover:scale-105">
+                        🖨️ Print QR
+                    </button>
+                    <button id="testMenu" class="floating-btn bg-chai text-white px-6 py-3 rounded-xl hover:bg-orange-800 transition-all font-bold transform hover:scale-105">
+                        🔗 Test Menu
+                    </button>
+                </div>
+
+                <!-- Instructions -->
+                <div class="grid md:grid-cols-3 gap-6 mb-8">
+                    <div class="text-center p-4 bg-white/50 rounded-xl">
+                        <div class="text-4xl mb-3">📱</div>
+                        <h3 class="font-semibold text-gray-800 mb-2">Step 1</h3>
+                        <p class="text-gray-600 text-sm">Customer opens camera app</p>
+                    </div>
+                    <div class="text-center p-4 bg-white/50 rounded-xl">
+                        <div class="text-4xl mb-3">📷</div>
+                        <h3 class="font-semibold text-gray-800 mb-2">Step 2</h3>
+                        <p class="text-gray-600 text-sm">Points camera at QR code</p>
+                    </div>
+                    <div class="text-center p-4 bg-white/50 rounded-xl">
+                        <div class="text-4xl mb-3">🍽️</div>
+                        <h3 class="font-semibold text-gray-800 mb-2">Step 3</h3>
+                        <p class="text-gray-600 text-sm">Taps link to order food</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Deployment Guide -->
+            <div class="glass-effect rounded-2xl p-6 mb-8 border border-white/20">
+                <h3 class="text-2xl font-bold gradient-text mb-6 text-center">🚀 Deployment Guide</h3>
+                
+                <div class="space-y-6">
+                    <!-- Method 1: Netlify -->
+                    <div class="bg-white/50 rounded-xl p-6">
+                        <div class="flex items-center mb-4">
+                            <div class="text-2xl mr-3">⚡</div>
+                            <h4 class="text-xl font-bold text-gray-800">Method 1: Netlify (Recommended)</h4>
+                            <span class="ml-auto bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium">FREE</span>
+                        </div>
+                        <div class="space-y-3 text-gray-700">
+                            <p><strong>Step 1:</strong> Go to <a href="https://netlify.com" target="_blank" class="text-primary hover:underline">netlify.com</a> and sign up</p>
+                            <p><strong>Step 2:</strong> Click "Deploy manually" and drag your HTML file</p>
+                            <p><strong>Step 3:</strong> Get your live URL (e.g., amazing-site-123.netlify.app)</p>
+                            <p><strong>Step 4:</strong> Paste URL above and generate QR code</p>
+                            <div class="bg-green-50 p-3 rounded-lg mt-3">
+                                <p class="text-green-700 text-sm">✅ <strong>Best for:</strong> Instant deployment, custom domains, automatic HTTPS</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Method 2: Vercel -->
+                    <div class="bg-white/50 rounded-xl p-6">
+                        <div class="flex items-center mb-4">
+                            <div class="text-2xl mr-3">▲</div>
+                            <h4 class="text-xl font-bold text-gray-800">Method 2: Vercel</h4>
+                            <span class="ml-auto bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium">FREE</span>
+                        </div>
+                        <div class="space-y-3 text-gray-700">
+                            <p><strong>Step 1:</strong> Visit <a href="https://vercel.com" target="_blank" class="text-primary hover:underline">vercel.com</a> and create account</p>
+                            <p><strong>Step 2:</strong> Drag & drop your HTML file</p>
+                            <p><strong>Step 3:</strong> Get instant live URL</p>
+                            <p><strong>Step 4:</strong> Use URL to generate QR codes</p>
+                            <div class="bg-blue-50 p-3 rounded-lg mt-3">
+                                <p class="text-blue-700 text-sm">✅ <strong>Best for:</strong> Lightning fast, global CDN, easy updates</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Method 3: GitHub Pages -->
+                    <div class="bg-white/50 rounded-xl p-6">
+                        <div class="flex items-center mb-4">
+                            <div class="text-2xl mr-3">🐙</div>
+                            <h4 class="text-xl font-bold text-gray-800">Method 3: GitHub Pages</h4>
+                            <span class="ml-auto bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium">FREE</span>
+                        </div>
+                        <div class="space-y-3 text-gray-700">
+                            <p><strong>Step 1:</strong> Create GitHub account at <a href="https://github.com" target="_blank" class="text-primary hover:underline">github.com</a></p>
+                            <p><strong>Step 2:</strong> Create new repository named "menu"</p>
+                            <p><strong>Step 3:</strong> Upload HTML file as "index.html"</p>
+                            <p><strong>Step 4:</strong> Enable Pages in Settings → Pages</p>
+                            <p><strong>Step 5:</strong> Access at username.github.io/menu</p>
+                            <div class="bg-purple-50 p-3 rounded-lg mt-3">
+                                <p class="text-purple-700 text-sm">✅ <strong>Best for:</strong> Version control, collaboration, permanent hosting</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Method 4: Firebase -->
+                    <div class="bg-white/50 rounded-xl p-6">
+                        <div class="flex items-center mb-4">
+                            <div class="text-2xl mr-3">🔥</div>
+                            <h4 class="text-xl font-bold text-gray-800">Method 4: Firebase Hosting</h4>
+                            <span class="ml-auto bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium">FREE</span>
+                        </div>
+                        <div class="space-y-3 text-gray-700">
+                            <p><strong>Step 1:</strong> Go to <a href="https://firebase.google.com" target="_blank" class="text-primary hover:underline">firebase.google.com</a></p>
+                            <p><strong>Step 2:</strong> Create new project</p>
+                            <p><strong>Step 3:</strong> Enable Hosting</p>
+                            <p><strong>Step 4:</strong> Upload your HTML file</p>
+                            <div class="bg-orange-50 p-3 rounded-lg mt-3">
+                                <p class="text-orange-700 text-sm">✅ <strong>Best for:</strong> Google integration, analytics, scalability</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Start -->
+                <div class="bg-gradient-to-r from-primary to-secondary rounded-xl p-6 text-white mt-6">
+                    <h4 class="text-xl font-bold mb-4 text-center">⚡ Quick Start (5 Minutes)</h4>
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div>
+                            <p class="font-semibold mb-2">For Beginners:</p>
+                            <ol class="text-sm space-y-1 list-decimal list-inside">
+                                <li>Click "Live Menu" tab above</li>
+                                <li>Copy the complete HTML code</li>
+                                <li>Save as "index.html" on your computer</li>
+                                <li>Go to netlify.com and drag the file</li>
+                                <li>Copy the live URL and generate QR!</li>
+                            </ol>
+                        </div>
+                        <div>
+                            <p class="font-semibold mb-2">Pro Tips:</p>
+                            <ul class="text-sm space-y-1 list-disc list-inside">
+                                <li>Use custom domain for branding</li>
+                                <li>Test QR codes on different phones</li>
+                                <li>Print QR codes in high resolution</li>
+                                <li>Update menu by re-uploading HTML</li>
+                                <li>Track visits with Google Analytics</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Live Menu Section (Hidden by default) -->
+    <div id="menuSection" class="hidden">
+        <!-- Complete Interactive Menu -->
+        <div class="container mx-auto px-4 py-8">
+            <!-- Header -->
+            <div class="text-center mb-12 animate-fade-in">
+                <h1 class="text-4xl md:text-6xl font-bold gradient-text mb-4 animate-bounce-in">Maatri Chhaya</h1>
+                <p class="text-lg md:text-xl text-gray-700 font-light animate-slide-up">Authentic Indian Flavors - Build Your Perfect Order</p>
+                <div class="w-32 h-1 bg-gradient-to-r from-primary to-secondary mx-auto mt-6 rounded-full animate-pulse-slow"></div>
+                <div class="flex justify-center space-x-2 mt-4">
+                    <span class="animate-bounce text-2xl">🍛</span>
+                    <span class="animate-bounce text-2xl" style="animation-delay: 0.1s">🍵</span>
+                    <span class="animate-bounce text-2xl" style="animation-delay: 0.2s">🥘</span>
+                </div>
+            </div>
+
+            <!-- Top Navigation -->
+            <div class="fixed top-4 right-4 z-20 flex space-x-3 animate-slide-down">
+                <button id="historyToggle" class="floating-btn bg-info text-white p-4 rounded-full shadow-lg hover:bg-blue-700 transition-all transform hover:scale-110">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </button>
+                <button id="cartToggle" class="floating-btn bg-primary text-white p-4 rounded-full shadow-lg hover:bg-primary-dark transition-all relative transform hover:scale-110">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4m0 0L7 13m0 0l-1.5 6M7 13l-1.5-6m0 0h12.6M17 21a2 2 0 100-4 2 2 0 000 4zM9 21a2 2 0 100-4 2 2 0 000 4z"></path>
+                    </svg>
+                    <span id="cartBadge" class="absolute -top-2 -right-2 bg-red-500 text-white text-xs rounded-full h-6 w-6 flex items-center justify-center hidden animate-bounce">0</span>
+                </button>
+            </div>
+
+            <!-- Order Summary (Hidden by default) -->
+            <div id="orderSummary" class="glass-effect rounded-2xl shadow-xl p-6 mb-8 sticky top-4 z-10 hidden animate-slide-down border border-white/20">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-2xl font-semibold gradient-text">Your Order</h2>
+                    <button id="closeCart" class="text-gray-500 hover:text-primary transition-colors transform hover:scale-110">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+                <div id="orderItems" class="space-y-2 mb-4">
+                    <p class="text-gray-500 italic">Start building your order by selecting items below</p>
+                </div>
+                <div class="border-t pt-4">
+                    <div class="flex justify-between items-center text-lg md:text-xl font-bold mb-4">
+                        <span>Total:</span>
+                        <span id="totalPrice" class="text-chai">₹0.00</span>
+                    </div>
+                    <button id="placeOrderBtn" class="w-full bg-gradient-to-r from-primary to-secondary text-white p-4 rounded-lg hover:from-primary-dark hover:to-orange-600 transition-all font-bold text-lg transform hover:scale-105 hover:shadow-xl animate-pulse-slow">
+                        🛒 Place Order - Demo Mode
+                    </button>
+                </div>
+            </div>
+
+            <!-- Menu Categories -->
+            <div class="grid gap-8">
+                <!-- Tea Section -->
+                <div class="bg-white rounded-2xl shadow-xl overflow-hidden animate-fade-in border border-white/20">
+                    <div class="category-header text-white p-6">
+                        <h2 class="text-3xl font-bold animate-slide-up">🍵 Chai & Beverages</h2>
+                        <p class="text-orange-100 mt-2 animate-slide-up" style="animation-delay: 0.1s">Traditional Indian teas and refreshing drinks</p>
+                    </div>
+                    <div class="p-4 md:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
+                        <div class="menu-item border-2 border-orange-200 rounded-xl p-4 cursor-pointer hover:border-primary hover:shadow-xl transition-all transform hover:scale-105 bg-gradient-to-br from-white to-orange-50" data-name="Masala Chai" data-price="40">
+                            <h3 class="font-semibold text-lg text-gray-800">Masala Chai</h3>
+                            <p class="text-gray-600 text-sm mb-2">Traditional spiced tea with cardamom, ginger</p>
+                            <span class="text-primary font-bold text-lg">₹40</span>
+                        </div>
+                        <div class="menu-item border-2 border-orange-200 rounded-xl p-4 cursor-pointer hover:border-primary hover:shadow-xl transition-all transform hover:scale-105 bg-gradient-to-br from-white to-orange-50" data-name="Kulhad Chai" data-price="50">
+                            <h3 class="font-semibold text-lg text-gray-800">Kulhad Chai</h3>
+                            <p class="text-gray-600 text-sm mb-2">Clay pot tea with authentic earthy flavor</p>
+                            <span class="text-primary font-bold text-lg">₹50</span>
+                        </div>
+                        <div class="menu-item border-2 border-orange-200 rounded-xl p-4 cursor-pointer hover:border-primary hover:shadow-xl transition-all transform hover:scale-105 bg-gradient-to-br from-white to-orange-50" data-name="Mango Lassi" data-price="80">
+                            <h3 class="font-semibold text-lg text-gray-800">Mango Lassi</h3>
+                            <p class="text-gray-600 text-sm mb-2">Rich mango yogurt drink with cardamom</p>
+                            <span class="text-primary font-bold text-lg">₹80</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Breakfast Section -->
+                <div class="bg-white rounded-2xl shadow-xl overflow-hidden animate-fade-in border border-white/20">
+                    <div class="category-header text-white p-6">
+                        <h2 class="text-3xl font-bold animate-slide-up">🌅 Breakfast</h2>
+                        <p class="text-orange-100 mt-2 animate-slide-up" style="animation-delay: 0.1s">Traditional Indian breakfast favorites</p>
+                    </div>
+                    <div class="p-4 md:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
+                        <div class="menu-item border-2 border-orange-200 rounded-xl p-4 cursor-pointer hover:border-primary hover:shadow-xl transition-all transform hover:scale-105 bg-gradient-to-br from-white to-orange-50" data-name="Aloo Paratha with Curd" data-price="120">
+                            <h3 class="font-semibold text-lg text-gray-800">Aloo Paratha with Curd</h3>
+                            <p class="text-gray-600 text-sm mb-2">Stuffed potato flatbread with fresh yogurt</p>
+                            <span class="text-primary font-bold text-lg">₹120</span>
+                        </div>
+                        <div class="menu-item border-2 border-orange-200 rounded-xl p-4 cursor-pointer hover:border-primary hover:shadow-xl transition-all transform hover:scale-105 bg-gradient-to-br from-white to-orange-50" data-name="Masala Dosa" data-price="100">
+                            <h3 class="font-semibold text-lg text-gray-800">Masala Dosa</h3>
+                            <p class="text-gray-600 text-sm mb-2">Crispy crepe with spiced potato filling</p>
+                            <span class="text-primary font-bold text-lg">₹100</span>
+                        </div>
+                        <div class="menu-item border-2 border-orange-200 rounded-xl p-4 cursor-pointer hover:border-primary hover:shadow-xl transition-all transform hover:scale-105 bg-gradient-to-br from-white to-orange-50" data-name="Chole Bhature" data-price="140">
+                            <h3 class="font-semibold text-lg text-gray-800">Chole Bhature</h3>
+                            <p class="text-gray-600 text-sm mb-2">Spicy chickpeas with fluffy fried bread</p>
+                            <span class="text-primary font-bold text-lg">₹140</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Courses -->
+                <div class="bg-white rounded-2xl shadow-xl overflow-hidden animate-fade-in border border-white/20">
+                    <div class="category-header text-white p-6">
+                        <h2 class="text-3xl font-bold animate-slide-up">🍛 Main Courses</h2>
+                        <p class="text-orange-100 mt-2 animate-slide-up" style="animation-delay: 0.1s">Hearty Indian lunch and dinner options</p>
+                    </div>
+                    <div class="p-4 md:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
+                        <div class="menu-item border-2 border-orange-200 rounded-xl p-4 cursor-pointer hover:border-primary hover:shadow-xl transition-all transform hover:scale-105 bg-gradient-to-br from-white to-orange-50" data-name="Butter Chicken with Naan" data-price="220">
+                            <h3 class="font-semibold text-lg text-gray-800">Butter Chicken with Naan</h3>
+                            <p class="text-gray-600 text-sm mb-2">Creamy tomato chicken curry with garlic naan</p>
+                            <span class="text-primary font-bold text-lg">₹220</span>
+                        </div>
+                        <div class="menu-item border-2 border-orange-200 rounded-xl p-4 cursor-pointer hover:border-primary hover:shadow-xl transition-all transform hover:scale-105 bg-gradient-to-br from-white to-orange-50" data-name="Paneer Butter Masala" data-price="180">
+                            <h3 class="font-semibold text-lg text-gray-800">Paneer Butter Masala</h3>
+                            <p class="text-gray-600 text-sm mb-2">Creamy cottage cheese curry with butter naan</p>
+                            <span class="text-primary font-bold text-lg">₹180</span>
+                        </div>
+                        <div class="menu-item border-2 border-orange-200 rounded-xl p-4 cursor-pointer hover:border-primary hover:shadow-xl transition-all transform hover:scale-105 bg-gradient-to-br from-white to-orange-50" data-name="Biryani (Veg/Chicken)" data-price="180">
+                            <h3 class="font-semibold text-lg text-gray-800">Biryani (Veg/Chicken)</h3>
+                            <p class="text-gray-600 text-sm mb-2">Aromatic basmati rice with spices and raita</p>
+                            <span class="text-primary font-bold text-lg">₹180</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Street Food -->
+                <div class="bg-white rounded-2xl shadow-xl overflow-hidden animate-fade-in border border-white/20">
+                    <div class="category-header text-white p-6">
+                        <h2 class="text-3xl font-bold animate-slide-up">🥘 Street Food</h2>
+                        <p class="text-orange-100 mt-2 animate-slide-up" style="animation-delay: 0.1s">Popular Indian street food favorites</p>
+                    </div>
+                    <div class="p-4 md:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
+                        <div class="menu-item border-2 border-orange-200 rounded-xl p-4 cursor-pointer hover:border-primary hover:shadow-xl transition-all transform hover:scale-105 bg-gradient-to-br from-white to-orange-50" data-name="Pani Puri (8 pcs)" data-price="60">
+                            <h3 class="font-semibold text-lg text-gray-800">Pani Puri (8 pcs)</h3>
+                            <p class="text-gray-600 text-sm mb-2">Crispy shells with spiced water and chutneys</p>
+                            <span class="text-primary font-bold text-lg">₹60</span>
+                        </div>
+                        <div class="menu-item border-2 border-orange-200 rounded-xl p-4 cursor-pointer hover:border-primary hover:shadow-xl transition-all transform hover:scale-105 bg-gradient-to-br from-white to-orange-50" data-name="Pav Bhaji" data-price="90">
+                            <h3 class="font-semibold text-lg text-gray-800">Pav Bhaji</h3>
+                            <p class="text-gray-600 text-sm mb-2">Spiced vegetable curry with buttered bread</p>
+                            <span class="text-primary font-bold text-lg">₹90</span>
+                        </div>
+                        <div class="menu-item border-2 border-orange-200 rounded-xl p-4 cursor-pointer hover:border-primary hover:shadow-xl transition-all transform hover:scale-105 bg-gradient-to-br from-white to-orange-50" data-name="Samosa (2 pcs)" data-price="50">
+                            <h3 class="font-semibold text-lg text-gray-800">Samosa (2 pcs)</h3>
+                            <p class="text-gray-600 text-sm mb-2">Crispy pastry with spiced potato filling</p>
+                            <span class="text-primary font-bold text-lg">₹50</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Desserts -->
+                <div class="bg-white rounded-2xl shadow-xl overflow-hidden animate-fade-in border border-white/20">
+                    <div class="category-header text-white p-6">
+                        <h2 class="text-3xl font-bold animate-slide-up">🍰 Desserts</h2>
+                        <p class="text-orange-100 mt-2 animate-slide-up" style="animation-delay: 0.1s">Traditional Indian sweets and desserts</p>
+                    </div>
+                    <div class="p-4 md:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
+                        <div class="menu-item border-2 border-orange-200 rounded-xl p-4 cursor-pointer hover:border-primary hover:shadow-xl transition-all transform hover:scale-105 bg-gradient-to-br from-white to-orange-50" data-name="Gulab Jamun (2 pcs)" data-price="60">
+                            <h3 class="font-semibold text-lg text-gray-800">Gulab Jamun (2 pcs)</h3>
+                            <p class="text-gray-600 text-sm mb-2">Soft milk dumplings in rose-cardamom syrup</p>
+                            <span class="text-primary font-bold text-lg">₹60</span>
+                        </div>
+                        <div class="menu-item border-2 border-orange-200 rounded-xl p-4 cursor-pointer hover:border-primary hover:shadow-xl transition-all transform hover:scale-105 bg-gradient-to-br from-white to-orange-50" data-name="Kulfi (Malai/Pista)" data-price="50">
+                            <h3 class="font-semibold text-lg text-gray-800">Kulfi (Malai/Pista)</h3>
+                            <p class="text-gray-600 text-sm mb-2">Traditional Indian ice cream on stick</p>
+                            <span class="text-primary font-bold text-lg">₹50</span>
+                        </div>
+                        <div class="menu-item border-2 border-orange-200 rounded-xl p-4 cursor-pointer hover:border-primary hover:shadow-xl transition-all transform hover:scale-105 bg-gradient-to-br from-white to-orange-50" data-name="Jalebi with Rabri" data-price="90">
+                            <h3 class="font-semibold text-lg text-gray-800">Jalebi with Rabri</h3>
+                            <p class="text-gray-600 text-sm mb-2">Crispy spirals with thickened sweetened milk</p>
+                            <span class="text-primary font-bold text-lg">₹90</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Print Section (Hidden) -->
+    <div class="print-section hidden">
+        <div style="text-align: center; padding: 20px; font-family: Arial, sans-serif;">
+            <h1 style="color: #FF6B35; margin-bottom: 10px;">🍛 Maatri Chhaya</h1>
+            <h2 style="color: #666; margin-bottom: 20px;">Scan for Digital Menu</h2>
+            <div id="printQRContainer" style="margin: 20px 0;"></div>
+            <div style="margin-top: 20px; color: #666;">
+                <p><strong>How to use:</strong></p>
+                <p>1. Open your phone's camera</p>
+                <p>2. Point at the QR code</p>
+                <p>3. Tap the link to view menu</p>
+                <p>4. Order directly from your phone!</p>
+                <br>
+                <p><strong>📞 Contact:</strong> +91 98765 43210</p>
+                <p><strong>🕒 Hours:</strong> 7:00 AM - 11:00 PM</p>
+                <p><strong>📍 Address:</strong> Your Restaurant Address Here</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let order = [];
+        let total = 0;
+        let currentQRUrl = 'https://maatri-chhaya-menu.netlify.app';
+
+        // Tab switching functionality
+        document.getElementById('qrTab').addEventListener('click', function() {
+            document.getElementById('qrSection').classList.remove('hidden');
+            document.getElementById('menuSection').classList.add('hidden');
+            this.classList.add('active', 'bg-primary', 'text-white');
+            this.classList.remove('bg-white', 'text-primary');
+            document.getElementById('menuTab').classList.remove('active', 'bg-primary', 'text-white');
+            document.getElementById('menuTab').classList.add('bg-white', 'text-primary');
+        });
+
+        document.getElementById('menuTab').addEventListener('click', function() {
+            document.getElementById('menuSection').classList.remove('hidden');
+            document.getElementById('qrSection').classList.add('hidden');
+            this.classList.add('active', 'bg-primary', 'text-white');
+            this.classList.remove('bg-white', 'text-primary');
+            document.getElementById('qrTab').classList.remove('active', 'bg-primary', 'text-white');
+            document.getElementById('qrTab').classList.add('bg-white', 'text-primary');
+        });
+
+        // Generate QR Code
+        function generateQR(url = currentQRUrl) {
+            const canvas = document.getElementById('qrcode');
+            QRCode.toCanvas(canvas, url, {
+                width: 256,
+                margin: 2,
+                color: {
+                    dark: '#FF6B35',
+                    light: '#FFFFFF'
+                },
+                errorCorrectionLevel: 'M'
+            }, function (error) {
+                if (error) {
+                    console.error(error);
+                    showMessage('Error generating QR code', 'error');
+                } else {
+                    console.log('QR code generated successfully!');
+                }
+            });
+        }
+
+        // Generate QR button
+        document.getElementById('generateBtn').addEventListener('click', function() {
+            const url = document.getElementById('menuUrl').value.trim();
+            if (!url) {
+                showMessage('Please enter a valid URL', 'error');
+                return;
+            }
+            
+            if (!url.startsWith('http://') && !url.startsWith('https://')) {
+                showMessage('URL must start with http:// or https://', 'error');
+                return;
+            }
+            
+            currentQRUrl = url;
+            generateQR(url);
+            showMessage('QR code generated successfully! 📱', 'success');
+        });
+
+        // Download QR Code
+        document.getElementById('downloadQR').addEventListener('click', function() {
+            const canvas = document.getElementById('qrcode');
+            const link = document.createElement('a');
+            link.download = 'maatri-chhaya-menu-qr.png';
+            link.href = canvas.toDataURL('image/png', 1.0);
+            link.click();
+            showMessage('QR Code downloaded! 📥', 'success');
+        });
+
+        // Print QR Code
+        document.getElementById('printQR').addEventListener('click', function() {
+            const canvas = document.getElementById('qrcode');
+            const printContainer = document.getElementById('printQRContainer');
+            
+            // Create a copy of the QR code for printing
+            const img = document.createElement('img');
+            img.src = canvas.toDataURL();
+            img.style.border = '10px solid #FF6B35';
+            img.style.borderRadius = '20px';
+            img.style.margin = '20px 0';
+            
+            printContainer.innerHTML = '';
+            printContainer.appendChild(img);
+            
+            // Show print section and trigger print
+            document.querySelector('.print-section').classList.remove('hidden');
+            window.print();
+            document.querySelector('.print-section').classList.add('hidden');
+            
+            showMessage('Print dialog opened! 🖨️', 'info');
+        });
+
+        // Test Menu
+        document.getElementById('testMenu').addEventListener('click', function() {
+            window.open(currentQRUrl, '_blank');
+            showMessage('Menu opened in new tab! 🔗', 'info');
+        });
+
+        // Menu functionality for demo
+        function updateOrderSummary() {
+            const orderItems = document.getElementById('orderItems');
+            const totalPrice = document.getElementById('totalPrice');
+            const cartBadge = document.getElementById('cartBadge');
+            
+            if (order.length === 0) {
+                cartBadge.classList.add('hidden');
+                orderItems.innerHTML = '<p class="text-gray-500 italic">Start building your order by selecting items below</p>';
+                totalPrice.textContent = '₹0.00';
+                return;
+            }
+            
+            cartBadge.classList.remove('hidden');
+            cartBadge.textContent = order.length;
+            
+            orderItems.innerHTML = order.map((item, index) => `
+                <div class="flex justify-between items-center py-2 border-b border-gray-100">
+                    <span class="font-medium">${item.name}</span>
+                    <div class="flex items-center space-x-2">
+                        <span class="font-semibold">₹${item.price.toFixed(2)}</span>
+                        <button onclick="removeItem(${index})" class="text-red-500 hover:text-red-700 text-sm">✕</button>
+                    </div>
+                </div>
+            `).join('');
+            
+            totalPrice.textContent = `₹${total.toFixed(2)}`;
+        }
+
+        function removeItem(index) {
+            total -= order[index].price;
+            order.splice(index, 1);
+            updateOrderSummary();
+        }
+
+        // Menu item selection
+        document.querySelectorAll('.menu-item').forEach(item => {
+            item.addEventListener('click', function() {
+                const name = this.dataset.name;
+                const price = parseFloat(this.dataset.price);
+                
+                // Visual feedback
+                this.classList.add('ring-4', 'ring-primary', 'ring-offset-2');
+                setTimeout(() => {
+                    this.classList.remove('ring-4', 'ring-primary', 'ring-offset-2');
+                }, 500);
+                
+                order.push({ name, price });
+                total += price;
+                updateOrderSummary();
+                
+                // Show success animation
+                const successIcon = document.createElement('div');
+                successIcon.className = 'fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-6xl animate-bounce-in z-50';
+                successIcon.innerHTML = '✅';
+                document.body.appendChild(successIcon);
+                setTimeout(() => successIcon.remove(), 1000);
+            });
+        });
+
+        // Cart toggle
+        document.getElementById('cartToggle').addEventListener('click', function() {
+            const orderSummary = document.getElementById('orderSummary');
+            orderSummary.classList.toggle('hidden');
+        });
+
+        document.getElementById('closeCart').addEventListener('click', function() {
+            document.getElementById('orderSummary').classList.add('hidden');
+        });
+
+        // Place order (demo)
+        document.getElementById('placeOrderBtn').addEventListener('click', function() {
+            if (order.length === 0) {
+                showMessage('Please add items to your order first!', 'error');
+                return;
+            }
+            
+            showMessage(`Demo Order Placed! Total: ₹${total.toFixed(2)} 🎉`, 'success');
+            
+            // Clear order after 3 seconds
+            setTimeout(() => {
+                order = [];
+                total = 0;
+                updateOrderSummary();
+                document.getElementById('orderSummary').classList.add('hidden');
+            }, 3000);
+        });
+
+        // Show message function
+        function showMessage(text, type) {
+            const message = document.createElement('div');
+            const bgColor = type === 'success' ? 'bg-green-500' : 
+                           type === 'info' ? 'bg-blue-500' : 
+                           type === 'error' ? 'bg-red-500' : 'bg-primary';
+            message.className = `fixed top-4 right-4 ${bgColor} text-white px-6 py-3 rounded-lg z-50 animate-fade-in shadow-lg`;
+            message.textContent = text;
+            document.body.appendChild(message);
+            setTimeout(() => message.remove(), 3000);
+        }
+
+        // Initialize
+        window.addEventListener('load', function() {
+            generateQR();
+            updateOrderSummary();
+        });
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'96f068fbd1a27f79',t:'MTc1NTE3NDA2Ni4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
